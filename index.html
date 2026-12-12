@@ -1,0 +1,165 @@
+
+
+<header class="topbar">
+  <div class="wrap topbar__in">
+    <a class="brand" href="#top">
+      <img class="mark" src="assets/logo.svg" alt="AirClient" width="28" height="28">
+      <span>AirClient</span>
+      <span class="ver">26.3</span>
+    </a>
+
+    <button class="burger" id="burger" aria-label="Меню" aria-expanded="false">
+      <span></span><span></span><span></span>
+    </button>
+
+    <nav class="nav" id="nav">
+      <a href="#modules">Модули</a>
+      <a href="#feat">Возможности</a>
+      <a href="#servers">Серверы</a>
+      <a href="#faq">FAQ</a>
+    </nav>
+
+    <a class="btn btn--acc btn--sm topbar__cta" href="#dl">Скачать</a>
+  </div>
+</header>
+
+<main id="top">
+
+  <section class="hero wrap">
+    <img class="hero__mark" src="assets/logo.svg" alt="" width="84" height="84">
+    <span class="badge">полностью бесплатно · включая косметику · 26.3</span>
+    <h1>AirClient — бесплатный чит для Minecraft <em>26.3</em></h1>
+    <p class="lead">Клиент для HvH и анархии: 184 модуля, AirLC, TargetHUD, профили конфигов. Без ключа, без триала и без платной косметики — весь набор открыт сразу.</p>
+    <div class="cta">
+      <a class="btn btn--acc" href="#dl">Скачать 26.3</a>
+      <a class="btn btn--ghost" href="#modules">Посмотреть модули</a>
+    </div>
+    <div class="stats">
+      <div class="stat"><b>70<small> мс</small></b><span>AirLC</span></div>
+      <div class="stat"><b>184</b><span>модуля</span></div>
+      <div class="stat"><b>52</b><span>FPS в среднем</span></div>
+      <div class="stat"><b>12 418</b><span>игроков онлайн</span></div>
+    </div>
+  </section>
+
+  <section class="wrap" id="modules">
+    <span class="kick">конфиг</span>
+    <h2>Модули</h2>
+    <p class="sub">Кликай по переключателям — так выглядит меню в игре. Всё это доступно без подписки.</p>
+
+    <div class="tabs" id="tabs">
+      <button class="tab is-on" data-cat="all">все</button>
+      <button class="tab" data-cat="combat">Combat</button>
+      <button class="tab" data-cat="move">Movement</button>
+      <button class="tab" data-cat="render">Render</button>
+      <button class="tab" data-cat="misc">Misc</button>
+    </div>
+
+    <div class="mods" id="mods">
+      <div class="mod" data-cat="combat"><div>KillAura<small>разброс, CPS, ротация</small></div><label class="sw"><input type="checkbox" checked=""><i></i></label></div>
+      <div class="mod" data-cat="combat"><div>Reach<small>до 3.6 блока</small></div><label class="sw"><input type="checkbox" checked=""><i></i></label></div>
+      <div class="mod" data-cat="combat"><div>Velocity<small>снижение откидывания</small></div><label class="sw"><input type="checkbox"><i></i></label></div>
+      <div class="mod" data-cat="combat"><div>AutoClicker<small>12–16 CPS</small></div><label class="sw"><input type="checkbox" checked=""><i></i></label></div>
+      <div class="mod" data-cat="move"><div>Sprint<small>постоянный спринт</small></div><label class="sw"><input type="checkbox" checked=""><i></i></label></div>
+      <div class="mod" data-cat="move"><div>LongJump<small>дальность прыжка</small></div><label class="sw"><input type="checkbox"><i></i></label></div>
+      <div class="mod" data-cat="move"><div>NoSlow<small>скорость с едой и блоком</small></div><label class="sw"><input type="checkbox" checked=""><i></i></label></div>
+      <div class="mod" data-cat="move"><div>Step<small>подъём на 1 блок</small></div><label class="sw"><input type="checkbox"><i></i></label></div>
+      <div class="mod" data-cat="render"><div>TargetHUD<small>панель цели</small></div><label class="sw"><input type="checkbox" checked=""><i></i></label></div>
+      <div class="mod" data-cat="render"><div>AirLC<small>счётчик мс в воздухе</small></div><label class="sw"><input type="checkbox" checked=""><i></i></label></div>
+      <div class="mod" data-cat="render"><div>Nametags<small>клан, HP, броня</small></div><label class="sw"><input type="checkbox" checked=""><i></i></label></div>
+      <div class="mod" data-cat="render"><div>HUD<small>вода, еда, броня</small></div><label class="sw"><input type="checkbox" checked=""><i></i></label></div>
+      <div class="mod" data-cat="misc"><div>Косметика<small>плащи, крылья, шапки</small></div><label class="sw"><input type="checkbox" checked=""><i></i></label></div>
+      <div class="mod" data-cat="misc"><div>ELO tracker<small>счёт и статистика</small></div><label class="sw"><input type="checkbox" checked=""><i></i></label></div>
+      <div class="mod" data-cat="misc"><div>Configs<small>сохранение профилей</small></div><label class="sw"><input type="checkbox"><i></i></label></div>
+      <div class="mod" data-cat="misc"><div>AutoTip<small>авто-подсказки сервера</small></div><label class="sw"><input type="checkbox" checked=""><i></i></label></div>
+    </div>
+
+    <p class="modcount">Включено модулей: <b id="cnt">11</b> из 184 · остальные в полном списке внутри клиента</p>
+  </section>
+
+  <section class="wrap" id="feat">
+    <span class="kick">почему airclient</span>
+    <h2>Что внутри</h2>
+    <p class="sub">Клиент писался под 26.3, а не «портировался с 1.8.9».</p>
+    <div class="grid3">
+      <article class="card"><div class="ic">◈</div><h3>Свой рендер</h3><p>Меню, HUD и TargetHUD рисуются нативно, без просадок FPS даже на замесах 30 на 30.</p></article>
+      <article class="card"><div class="ic">⌁</div><h3>AirLC и пинг</h3><p>Счётчик воздуха и задержки в реальном времени — видно, где именно ты теряешь тайминг.</p></article>
+      <article class="card"><div class="ic">◇</div><h3>Косметика даром</h3><p>Плащи, крылья и шапки без покупок: выбираешь в меню и носишь на любом сервере.</p></article>
+      <article class="card"><div class="ic">⚙</div><h3>Профили конфигов</h3><p>Отдельные настройки под каждый сервер и режим, переключение в один клик.</p></article>
+      <article class="card"><div class="ic">◎</div><h3>Анти-детект</h3><p>Ротации и рандомизация CPS подобраны так, чтобы не палиться на популярных анти-читах.</p></article>
+      <article class="card"><div class="ic">↻</div><h3>Автообновление</h3><p>Патчи под 26.3 прилетают в лаунчер сами. Ключ и аккаунт не нужны.</p></article>
+    </div>
+  </section>
+
+  <section class="wrap" id="servers">
+    <span class="kick">серверы</span>
+    <h2>Где играют на AirClient</h2>
+    <p class="sub">Клиент не привязан к одному проекту, но эти серверы поддерживаются лучше всего.</p>
+    <div class="srv">
+      <div><b>gc.BravoHuff.fun</b><small>HvH · дуэли · ELO-рейтинг</small></div>
+      <div class="srv__r"><span class="dot"></span><span class="pill">2 341 онлайн</span><button class="btn btn--ghost btn--sm" data-copy="gc.BravoHuff.fun">IP</button></div>
+    </div>
+    <div class="srv">
+      <div><b>mc.edgehvh.net</b><small>анархия · без правил</small></div>
+      <div class="srv__r"><span class="dot"></span><span class="pill">987 онлайн</span><button class="btn btn--ghost btn--sm" data-copy="mc.edgehvh.net">IP</button></div>
+    </div>
+    <div class="srv">
+      <div><b>pvp.lcserver.ru</b><small>тренировка · боты</small></div>
+      <div class="srv__r"><span class="dot"></span><span class="pill">412 онлайн</span><button class="btn btn--ghost btn--sm" data-copy="pvp.lcserver.ru">IP</button></div>
+    </div>
+  </section>
+
+  <section class="wrap" id="req">
+    <span class="kick">требования</span>
+    <h2>Что нужно для запуска</h2>
+    <p class="sub">Ничего сверх обычного клиента — Java уже входит в комплект.</p>
+    <table class="req">
+      <tbody><tr><td>Система</td><td>Windows 10 / 11 x64</td></tr>
+      <tr><td>Java</td><td>17 и выше (в комплекте)</td></tr>
+      <tr><td>ОЗУ</td><td>от 4 ГБ, рекомендуется 8</td></tr>
+      <tr><td>Версия</td><td>Minecraft 26.3</td></tr>
+      <tr><td>Аккаунт</td><td>лицензия или офлайн-ник</td></tr>
+    </tbody></table>
+  </section>
+
+  <section class="wrap" id="faq">
+    <span class="kick">вопросы</span>
+    <h2>FAQ</h2>
+    <p class="sub">Коротко о том, что спрашивают чаще всего.</p>
+    <details><summary>Правда бесплатно?</summary><p>Да, полностью. Клиент без ключа, без триала и без урезанных модулей. Косметика тоже бесплатная — платить не за что.</p></details>
+    <details><summary>Нужен ли аккаунт Minecraft?</summary><p>Подойдёт и лицензия, и офлайн-ник. В лаунчере выбираешь тип входа и заходишь на сервер.</p></details>
+    <details><summary>Куда ставить?</summary><p>Распакуй архив в отдельную папку, запусти AirClient.exe и выбери профиль 26.3. Папку .minecraft не трогает.</p></details>
+    <details><summary>Пойдёт на слабом ПК?</summary><p>Да, если снизить рендер-модули. Клиент умеет резать частицы и анимации, 4 ГБ ОЗУ достаточно.</p></details>
+    <details><summary>Как обновляться?</summary><p>Никак вручную: лаунчер сам предлагает новую сборку при запуске и ставит её поверх старой.</p></details>
+    <details><summary>Поймал бан, что делать?</summary><p>Скинь Reach до 3.1 и убавь CPS в KillAura — дефолт настроен на анти-читы мягче среднего.</p></details>
+  </section>
+
+  <section class="wrap" id="dl">
+    <div class="dl">
+      <span class="badge">сборка #1164 · 41 МБ</span>
+      <h2>Скачать AirClient 26.3</h2>
+      <div class="steps">
+        <div class="step"><b>1</b>Скачай архив и распакуй в отдельную папку</div>
+        <div class="step"><b>2</b>Запусти AirClient.exe от имени администратора</div>
+        <div class="step"><b>3</b>Выбери профиль 26.3 и заходи на сервер</div>
+      </div>
+      <div class="dlrow">
+        
+        <a class="btn btn--acc" href="files/AirClient-26.3.zip" download="">Скачать .zip</a>
+        <a class="btn btn--ghost" href="#faq">Инструкция</a>
+        <span class="hash">sha256: 7f3a…c19b</span>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<footer>
+  <div class="wrap foot">
+    <span>AirClient 26.3 · неофициальный клиент, не связан с Mojang и Microsoft</span>
+    <span class="foot__links">Discord · Telegram · GitHub</span>
+  </div>
+</footer>
+
+
+
