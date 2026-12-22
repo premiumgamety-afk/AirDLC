@@ -48,6 +48,8 @@
 *,*::before,*::after{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 img,svg,a{-webkit-user-drag:none}
 input,textarea,[contenteditable=true]{-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}
+img,picture,svg,svg *{pointer-events:none;-webkit-touch-callout:none;-webkit-user-drag:none}
+.panel strong[role=alert]:not(:empty){display:block;white-space:pre-line;line-height:1.55}
 #desk .manage,#desk .bulletin{display:block;padding:14px 18px;margin-bottom:16px;border-radius:15px;background:#1c1e31;color:#bebfff;overflow-wrap:anywhere;white-space:pre-wrap}
 #desk .bulletin{background:#161820;color:#eeeefa;border-left:3px solid #a4a6ff;line-height:1.45}
 #ops{width:min(92%,950px);margin:28px auto 80px;position:relative;z-index:2;color:#f5f6ff}
@@ -122,6 +124,21 @@ document.addEventListener('selectstart',e=>{
 document.addEventListener('dragstart',e=>{
  if(e.target.closest?.('img,svg,a'))e.preventDefault()
 })
+const inField=node=>!!node?.closest?.('input,textarea,[contenteditable=true]')
+for(const action of ['copy','cut']){
+ document.addEventListener(action,event=>{
+  if(inField(event.target)||inField(document.activeElement))event.preventDefault()
+ },true)
+}
+document.addEventListener('dragstart',event=>{
+ if(inField(event.target)||inField(document.activeElement))event.preventDefault()
+},true)
+document.addEventListener('contextmenu',event=>{
+ const node=event.target
+ if(inField(node))return
+ if(node.closest?.('img,picture,svg,.cover,.pfp,.brand,.hero,.banner,canvas')||
+    node===document.body||getComputedStyle(node).backgroundImage.includes('url('))event.preventDefault()
+},true)
 </script><script>/*MIT License
 
 Copyright (c) 2020 Supabase
@@ -230,10 +247,11 @@ function showSuspension(root){
  if(!root.isConnected)return
  root.innerHTML='<section class="panel"><h1>Аккаунт заблокирован</h1><p>Доступ к кабинету и скачиванию закрыт.</p><button type="button">Выйти</button></section>'
  const reason=document.createElement('p')
+ reason.textContent='Причина: загружаем…'
  root.querySelector('p').before(reason)
  client.rpc('air_my_ban_reason').then(({data,error})=>{
-  if(!error)reason.textContent='Причина: '+(data||'не указана')
- }).catch(()=>{})
+  reason.textContent='Причина: '+(error?'не удалось загрузить':data||'не указана')
+ }).catch(()=>{reason.textContent='Причина: нет соединения с сервером'})
  root.querySelector('button').onclick=async()=>{await client.auth.signOut({scope:'local'});go('/',true)}
 }
 function adminPage(){
@@ -526,10 +544,17 @@ function cabinet(u){
 }
 
 function authMessage(error,reg){
- if(error.unavailable)return 'Вход по логину пока недоступен. Введите почту и пароль.'
+
  const code=String(error.code||'')
  const detail=String(error.message||'')
- if(code==='user_banned'||/^user is banned[.!]?$/i.test(detail))return 'Ваш аккаунт заблокирован.'+(error.verified?' Причина: '+(error.reason||'не указана')+'.':'')+' Если это ошибка, обратитесь к администрации Air Client.'
+ if(code==='user_banned'||/^user is banned[.!]?$/i.test(detail)){
+  const reason=typeof error.reason==='string'?error.reason.trim():''
+  const info=error.verified?(reason||'не указана'):
+    error.reason_state==='limited'?'Лимит проверок исчерпан. Повторите через 5 минут.':
+    error.reason_state==='setup'?'Сервис проверки причины не настроен.':'Не удалось загрузить причину блокировки.'
+  return 'Ваш аккаунт заблокирован.\nПричина: '+info
+ }
+ if(error.unavailable)return 'Сервис входа не ответил корректно. Попробуйте позже. ('+(error.status||'air-login')+')'
  if(!reg&&(code==='invalid_credentials'||(!code&&error.status===401)))return 'Проверьте логин или почту и пароль.'
  const known={
   weak_password:'Пароль не соответствует требованиям Supabase. Попробуйте длинный уникальный пароль с буквами разного регистра, цифрами и символами.',
@@ -582,13 +607,13 @@ async function loginWithName(login,password){
    body:JSON.stringify({login:login.toLowerCase(),password}),signal:controller.signal
   })
   const status=response.status
-  if(!response.ok){
-   const problem=await response.json().catch(()=>null)
-   if(problem?.code==='user_banned')return {error:{code:'user_banned',status,verified:problem.verified===true,reason:typeof problem.reason==='string'?problem.reason.trim():''}}
-   return {error:{status,unavailable:status!==401&&status!==429}}
+  const problem=await response.json().catch(()=>null)
+  if([problem?.code,problem?.error_code,problem?.error,problem?.error?.code].includes('user_banned')||problem?.outcome==='banned'||/^user is banned[.!]?$/i.test(problem?.message||problem?.msg||'')){
+   return {error:{code:'user_banned',status,verified:problem.verified===true,reason:problem.reason,reason_state:problem.reason_state}}
   }
-  const {access_token,refresh_token}=await response.json()
-  if(!access_token||!refresh_token)return {error:{unavailable:true}}
+  if(!response.ok)return {error:{status,unavailable:status!==401&&status!==429}}
+  const {access_token,refresh_token}=problem||{}
+  if(!access_token||!refresh_token)return {error:{status,unavailable:true}}
   return await client.auth.setSession({access_token,refresh_token})
  }finally{clearTimeout(timer)}
 }
@@ -645,7 +670,7 @@ function render(){
    if(!reg&&credentials.email.includes('@')&&(error?.code==='user_banned'||/^user is banned[.!]?$/i.test(error?.message||''))){
     try{
      const checked=await loginWithName(credentials.email,pass)
-     if(checked.data?.session||checked.error?.verified||checked.error?.status===429||checked.error?.status===401){
+     if(checked.data?.session||checked.error?.code==='user_banned'||checked.error?.status===429||checked.error?.status===401){
       data=checked.data;error=checked.error
      }
     }catch{}
