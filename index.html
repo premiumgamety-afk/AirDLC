@@ -44,6 +44,7 @@
 #desk [role=status]:not(:empty){position:fixed;right:5%;bottom:26px;max-width:min(90%,390px);padding:16px;background:#242633f5;border-radius:18px;border:1px solid #ffffff1f;box-shadow:0 10px 35px #0006;line-height:1.45;font-size:14px}
 @media(max-width:820px){#desk{margin-top:10px;max-width:570px}#desk .layout,#desk dl{grid-template-columns:1fr}#desk .cover{aspect-ratio:1.76;min-height:198px}#desk .tabs{margin-bottom:20px}#desk .layout{gap:18px}.access{padding:17px}.access b{font-size:21px;margin-bottom:4px}#desk dl{gap:21px}.pfp{width:44px;height:44px}.bio h1{font-size:18px}.identity{padding:10px}.tools{padding:10px;gap:5px}#desk .tools button{padding:0 9px;font-size:12px}#desk .line{flex-wrap:wrap}.cab .actions span{max-width:21vw}.cab .actions .primary{font-size:13px}.cab .brand{font-size:17px}}
 .inner:not(.cab):before{background-size:100% 100%,cover;background-position:center,center bottom;background-repeat:no-repeat;image-rendering:auto}
+.panel strong[role=alert],.panel p{overflow-wrap:anywhere}
 #desk .manage,#desk .bulletin{display:block;padding:14px 18px;margin-bottom:16px;border-radius:15px;background:#1c1e31;color:#bebfff;overflow-wrap:anywhere;white-space:pre-wrap}
 #desk .bulletin{background:#161820;color:#eeeefa;border-left:3px solid #a4a6ff;line-height:1.45}
 #ops{width:min(92%,950px);margin:28px auto 80px;position:relative;z-index:2;color:#f5f6ff}
@@ -219,6 +220,11 @@ async function connectDesk(root){
 function showSuspension(root){
  if(!root.isConnected)return
  root.innerHTML='<section class="panel"><h1>Аккаунт заблокирован</h1><p>Доступ к кабинету и скачиванию закрыт.</p><button type="button">Выйти</button></section>'
+ const reason=document.createElement('p')
+ root.querySelector('p').before(reason)
+ client.rpc('air_my_ban_reason').then(({data,error})=>{
+  if(!error)reason.textContent='Причина: '+(data||'не указана')
+ }).catch(()=>{})
  root.querySelector('button').onclick=async()=>{await client.auth.signOut({scope:'local'});go('/',true)}
 }
 function adminPage(){
@@ -235,7 +241,7 @@ function adminPage(){
  <div class="pager"><button id="prev">← Назад</button><span></span><button id="next">Далее →</button></div></div>
  <div id="config" hidden><h2>Объявление в кабинете</h2><p>Текст увидят все игроки, когда откроют кабинет. Чтобы убрать объявление, сохраните пустое поле.</p><textarea aria-label="Текст объявления" maxlength="500" rows="4"></textarea><button id="publish">Сохранить</button><hr><h2>Скачивание клиента</h2><p id="availability"></p><button id="release"></button></div>
  <div id="events" hidden><h2>Последние 30 действий</h2><div id="history"></div></div></div>
- <dialog><h2></h2><p></p><label hidden>Причина бана<input maxlength="200" placeholder="Необязательно"></label><div class="pager"><button id="cancel">Отмена</button><button id="accept">Подтвердить</button></div></dialog>`
+ <dialog><h2></h2><p></p><label hidden>Причина бана (видна игроку)<input maxlength="200" placeholder="Необязательно"></label><div class="pager"><button id="cancel">Отмена</button><button id="accept">Подтвердить</button></div></dialog>`
  const dialog=q('dialog')
  q('#cancel').onclick=()=>dialog.close()
  function change(op,user=null,value=''){
@@ -514,8 +520,9 @@ function authMessage(error,reg){
  if(error.unavailable)return 'Вход по логину пока недоступен. Введите почту и пароль.'
  const code=String(error.code||'')
  const detail=String(error.message||'')
+ if(code==='user_banned'||/^user is banned[.!]?$/i.test(detail))return 'Ваш аккаунт заблокирован.'+(error.verified?' Причина: '+(error.reason||'не указана')+'.':'')+' Если это ошибка, обратитесь к администрации Air Client.'
+ if(!reg&&(code==='invalid_credentials'||(!code&&error.status===401)))return 'Проверьте логин или почту и пароль.'
  const known={
-  user_banned:'Аккаунт заблокирован.',
   weak_password:'Пароль не соответствует требованиям Supabase. Попробуйте длинный уникальный пароль с буквами разного регистра, цифрами и символами.',
   email_address_invalid:'Supabase отклонил адрес почты. Проверьте адрес и домен.',
   email_address_not_authorized:'Проект не может отправить письмо на этот адрес. Владельцу нужно настроить SMTP в Supabase.',
@@ -566,7 +573,11 @@ async function loginWithName(login,password){
    body:JSON.stringify({login:login.toLowerCase(),password}),signal:controller.signal
   })
   const status=response.status
-  if(!response.ok)return {error:{status,unavailable:status!==401&&status!==429}}
+  if(!response.ok){
+   const problem=await response.json().catch(()=>null)
+   if(problem?.code==='user_banned')return {error:{code:'user_banned',status,verified:problem.verified===true,reason:typeof problem.reason==='string'?problem.reason.trim():''}}
+   return {error:{status,unavailable:status!==401&&status!==429}}
+  }
   const {access_token,refresh_token}=await response.json()
   if(!access_token||!refresh_token)return {error:{unavailable:true}}
   return await client.auth.setSession({access_token,refresh_token})
@@ -621,7 +632,15 @@ function render(){
   msg.textContent=''
   try{
    const credentials={email:email.trim(),password:pass}
-   const {data,error}=await bounded(reg?client.auth.signUp({...credentials,options:{data:{nickname:nick,login:nick,username:nick},emailRedirectTo:'https://airdlc.my.to/'}}):credentials.email.includes('@')?client.auth.signInWithPassword(credentials):loginWithName(credentials.email,pass),25000)
+   let {data,error}=await bounded(reg?client.auth.signUp({...credentials,options:{data:{nickname:nick,login:nick,username:nick},emailRedirectTo:'https://airdlc.my.to/'}}):credentials.email.includes('@')?client.auth.signInWithPassword(credentials):loginWithName(credentials.email,pass),25000)
+   if(!reg&&credentials.email.includes('@')&&(error?.code==='user_banned'||/^user is banned[.!]?$/i.test(error?.message||''))){
+    try{
+     const checked=await loginWithName(credentials.email,pass)
+     if(checked.data?.session||checked.error?.verified||checked.error?.status===429||checked.error?.status===401){
+      data=checked.data;error=checked.error
+     }
+    }catch{}
+   }
    if(error){
     msg.textContent=authMessage(error,reg)
    }else if(data.session){applySession(data.session);if(location.pathname!=='/profile')go('/profile',true)}

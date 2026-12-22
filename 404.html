@@ -1,0 +1,7 @@
+<!doctype html><html lang="ru"><meta charset="utf-8"><title>Air Client</title>
+<script>
+const page=location.pathname.split('/')[1]
+if(/^\/(login|register|profile|admin|faq|about)\/?$/.test(location.pathname))
+ location.replace('/'+location.search+'#'+page)
+</script>
+<a href="/">На главную Air Client</a></html>
