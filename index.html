@@ -209,10 +209,14 @@ ${_}`}var O=class extends Error{constructor({message:e,code:r,cause:s,name:n}){v
   throw {code,http:response.status,where:/requires a where clause/i.test(response.error.message||'')}
  }
 }
+function numberText(number){return /^[1-9][0-9]*$/.test(String(number))?'UID '+number:'—'}
 async function connectDesk(root){
  const data=await control('me')
  if(!root.isConnected||!data)return
  if(data.banned){showSuspension(root);return}
+ const valid=numberText(data.uid)!=='—'
+ root.querySelector('.uid').textContent=valid?data.uid:'Недоступен'
+ root.querySelector('.copy').disabled=!valid
  const watch=setInterval(async()=>{
   if(!root.isConnected){clearInterval(watch);return}
   if(document.hidden)return
@@ -264,7 +268,7 @@ function adminPage(){
  const date=s=>new Date(s).toLocaleString('ru',{dateStyle:'short',timeStyle:'short'})
  let filter='list',mode='users',search='',page=0,serial=0,data,changing=false
  space.innerHTML=`<div class="meters"></div><div class="switches"><button data-tab="users">Игроки</button><button data-tab="config">Настройки</button><button data-tab="events">Журнал</button></div>
- <div class="surface"><div id="users"><div class="filters"><button data-filter="list">Все</button><button data-filter="bans">Баны</button><button data-filter="admins">Админы</button></div><form id="lookup"><input aria-label="Поиск" maxlength="100" placeholder="Логин, почта или ID"><button>Найти</button></form><div class="people"></div>
+ <div class="surface"><div id="users"><div class="filters"><button data-filter="list">Все</button><button data-filter="bans">Баны</button><button data-filter="admins">Админы</button></div><form id="lookup"><input aria-label="Поиск" maxlength="100" placeholder="Логин, почта или UID"><button>Найти</button></form><div class="people"></div>
  <div class="pager"><button id="prev">← Назад</button><span></span><button id="next">Далее →</button></div></div>
  <div id="config" hidden><h2>Объявление в кабинете</h2><p>Текст увидят все игроки, когда откроют кабинет. Чтобы убрать объявление, сохраните пустое поле.</p><textarea aria-label="Текст объявления" maxlength="500" rows="4"></textarea><button id="publish">Сохранить</button><hr><h2>Скачивание клиента</h2><p id="availability"></p><button id="release"></button></div>
  <div id="events" hidden><h2>Последние 30 действий</h2><div id="history"></div></div></div>
@@ -277,7 +281,7 @@ function adminPage(){
   q('dialog p').textContent=user?user.nick+' · '+user.email:op==='notice'?(value||'Объявление будет удалено.'):'Это изменение затронет все аккаунты.'
   const reason=q('dialog input')
   reason.parentElement.hidden=op!=='ban';reason.value=''
-  if(user)q('dialog p').textContent+=' · '+user.id
+  if(user)q('dialog p').textContent+=' · '+numberText(user.uid)
   if(op==='promote')q('dialog p').textContent+='\nИгрок получит доступ к почте пользователей, блокировкам, объявлениям и настройкам скачивания.'
   if(op==='demote')q('dialog p').textContent+='\nАккаунт останется у игрока.'
   if(op==='ban')q('dialog p').textContent+='\nКабинет и скачивание будут закрыты до разбана.'
@@ -349,7 +353,7 @@ function adminPage(){
    const people=q('.people');people.replaceChildren()
    for(const user of (data.users||[]).slice(0,15)){
     const row=el('div','','member'),info=el('div','','info')
-    info.append(el('b',user.nick),el('p',user.email),el('small',date(user.created_at)+' · '+(user.confirmed?'Почта подтверждена':'Почта не подтверждена')),el('code',user.id))
+    info.append(el('b',user.nick),el('p',user.email),el('small',date(user.created_at)+' · '+(user.confirmed?'Почта подтверждена':'Почта не подтверждена')),el('code',numberText(user.uid)))
     row.append(info)
     const actions=el('div','','rowActions')
     const add=(op,title,cls='')=>{
@@ -360,7 +364,7 @@ function adminPage(){
      info.append(el('span',user.owner?'Владелец':'Администратор','pill'))
      if(data.owner&&!user.owner)add('demote','Снять права','danger')
     }else if(user.banned){
-     info.append(el('span','В бане с '+date(user.since_ts),'flag'),el('p',user.reason||'Без указания причины'),el('code','Заблокировал · '+user.actor))
+     info.append(el('span','В бане с '+date(user.since_ts),'flag'),el('p',user.reason||'Без указания причины'),el('code','Заблокировал · '+numberText(user.actor_uid)))
      add('unban','Разбанить','restore')
     }else{
      if(data.version)add('ban','Забанить','danger')
@@ -381,8 +385,8 @@ function adminPage(){
    if(!data.events?.length)history.append(el('p','Действий пока нет.'))
    for(const event of data.events||[]){
     const item=el('div','','record')
-    item.append(el('small',date(event.ts)),el('b',logLabels[event.action]),el('code','Администратор · '+event.actor))
-    if(event.subject)item.append(el('code','Игрок · '+event.subject))
+    item.append(el('small',date(event.ts)),el('b',logLabels[event.action]),el('code','Администратор · '+numberText(event.actor_uid)))
+    if(event.has_subject||event.subject)item.append(el('code','Игрок · '+numberText(event.subject_uid)))
     if(event.action==='ban'&&event.details)item.append(el('p',event.details))
     if(event.action==='notice')item.append(el('p',event.details||'Объявление удалено'))
     history.append(item)
@@ -429,7 +433,7 @@ function cabinet(u){
  <button id="getair" class="positive">${icon('down')}Скачать Air Client</button>
  <button id="change">${icon('key')}Изменить пароль</button></div></div>
  <h2 id="details" style="scroll-margin-top:100px">Данные аккаунта</h2>
- <dl><div><dt>Имя пользователя</dt><dd></dd></div><div><dt>Почта</dt><dd></dd></div><div><dt>Пароль</dt><dd>••••••••</dd></div><div><dt>Роль</dt><dd class="tag"></dd></div><div><dt>Дата регистрации</dt><dd></dd></div><div><dt>ID аккаунта</dt><dd class="row"><span class="uid"></span><button class="copy" aria-label="Скопировать ID">${icon('copy')}</button></dd></div></dl>
+ <dl><div><dt>Имя пользователя</dt><dd></dd></div><div><dt>Почта</dt><dd></dd></div><div><dt>Пароль</dt><dd>••••••••</dd></div><div><dt>Роль</dt><dd class="tag"></dd></div><div><dt>Дата регистрации</dt><dd></dd></div><div><dt>UID аккаунта</dt><dd class="row"><span class="uid"></span><button class="copy" disabled aria-label="Скопировать UID">${icon('copy')}</button></dd></div></dl>
  <div class="foot"><div class="line"><a class="brand" href="/"><img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjU0IDggMzU3IDQzMSI+PGRlZnM+PGxpbmVhckdyYWRpZW50IGlkPSJhIiB4Mj0iLjQiIHkyPSIxIj48c3RvcCBzdG9wLWNvbG9yPSIjOTA5NWZmIi8+PHN0b3Agb2Zmc2V0PSIxIiBzdG9wLWNvbG9yPSIjNjQ2YmQ5Ii8+PC9saW5lYXJHcmFkaWVudD48L2RlZnM+PHBhdGggZmlsbD0ibm9uZSIgc3Ryb2tlPSJ1cmwoI2EpIiBzdHJva2Utd2lkdGg9IjM3IiBkPSJNNjYgMTU4SDIzOGE2MCA2MCAwIDEgMC02MC02ME02NiAyMjNIMzE2YTY1IDY1IDAgMSAxLTY1IDY1TTY2IDI4OEgxNDRhNjEgNjEgMCAxIDEtNjEgNjEiLz48L3N2Zz4K" alt="">Air Client</a><div class="footlinks"><a href="/">Главная</a><a href="/about">О клиенте</a><a href="/faq">Вопросы</a></div></div><p>Бесплатный клиент для Minecraft</p><small>© 2026 Air Client</small></div>
  <dialog><form method="dialog"><div class="row"><h2>Изменить пароль</h2><button type="button" aria-label="Закрыть">×</button></div>
  <label>Новый пароль<input name="pass" autocomplete="new-password" type="password" minlength="8" maxlength="128" required placeholder="От 8 символов"></label>
@@ -438,15 +442,15 @@ function cabinet(u){
  <strong role="alert"></strong><button type="submit" class="positive">Сохранить пароль</button></form></dialog>
  <div role="status"></div></section>`
  const root=panel.firstElementChild,q=s=>root.querySelector(s)
- connectDesk(root).catch(()=>{})
+ connectDesk(root).catch(()=>{if(q('.uid'))q('.uid').textContent='Недоступен'})
  q('h1').textContent=name;q('.bio p').textContent=u.email;q('.tag').textContent=role
  const dd=root.querySelectorAll('dd')
  dd[0].textContent=name;dd[1].textContent=u.email;dd[3].textContent=role
- dd[4].textContent=new Date(u.created_at).toLocaleDateString('ru');q('.uid').textContent=u.id
+ dd[4].textContent=new Date(u.created_at).toLocaleDateString('ru');q('.uid').textContent='…'
  let timer
  function toast(s){clearTimeout(timer);q('[role=status]').textContent=s;timer=setTimeout(()=>q('[role=status]').textContent='',5500)}
  q('#personal').onclick=()=>q('#details').scrollIntoView({behavior:'smooth'})
- q('.copy').onclick=async()=>{try{await navigator.clipboard.writeText(u.id);toast('ID скопирован')}catch{window.prompt('Скопируйте ID аккаунта',u.id)}}
+ q('.copy').onclick=async()=>{try{await navigator.clipboard.writeText(q('.uid').textContent);toast('UID скопирован')}catch{window.prompt('Скопируйте UID аккаунта',u.id)}}
  q('#exit').onclick=async()=>{
   const {error}=await client.auth.signOut({scope:'local'})
   if(error)toast('Не удалось выйти. Проверьте соединение.')
